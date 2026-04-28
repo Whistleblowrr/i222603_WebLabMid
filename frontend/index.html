@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Disaster Relief Task Coordination Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0c0f;
+  --surface:#111318;
+  --surface2:#181c23;
+  --border:#1e2430;
+  --border2:#2a3344;
+  --text:#e8ecf2;
+  --text2:#8a9ab5;
+  --text3:#4a5568;
+  --accent:#e85d26;
+  --accent2:#ff7a45;
+  --critical:#dc2626;
+  --critical-bg:rgba(220,38,38,0.08);
+  --critical-border:rgba(220,38,38,0.3);
+  --high:#d97706;
+  --high-bg:rgba(217,119,6,0.08);
+  --high-border:rgba(217,119,6,0.3);
+  --medium:#16a34a;
+  --medium-bg:rgba(22,163,74,0.08);
+  --medium-border:rgba(22,163,74,0.3);
+  --pending-bg:rgba(234,179,8,0.1);
+  --pending-text:#ca8a04;
+  --active-bg:rgba(37,99,235,0.12);
+  --active-text:#60a5fa;
+  --completed-bg:rgba(22,163,74,0.12);
+  --completed-text:#4ade80;
+  --radius:10px;
+  --radius-lg:14px;
+  --font-display:'Syne',sans-serif;
+  --font-body:'DM Sans',sans-serif;
+}
+html{font-family:var(--font-body);background:var(--bg);color:var(--text);font-size:14px;line-height:1.6}
+body{min-height:100vh;overflow-x:hidden}
+
+/* LAYOUT */
+.portal-header{
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  padding:0 2rem;
+  height:60px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+}
+.portal-header .logo{
+  font-family:var(--font-display);
+  font-weight:800;
+  font-size:1.15rem;
+  letter-spacing:-0.02em;
+  color:var(--text);
+  display:flex;align-items:center;gap:10px;
+}
+.logo-mark{
+  width:28px;height:28px;border-radius:6px;
+  background:var(--accent);
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:800;color:#fff;
+}
+.header-tagline{font-size:12px;color:var(--text3);font-weight:400;margin-left:4px;}
+.portal-layout{display:flex;min-height:calc(100vh - 60px);}
+.main-col{flex:1;padding:2rem;overflow-y:auto;}
+.sidebar{
+  width:310px;min-width:310px;
+  background:var(--surface);
+  border-left:1px solid var(--border);
+  padding:1.5rem;
+  overflow-y:auto;
+}
+
+/* STATS BAR */
+.stats-bar{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:12px;
+  margin-bottom:2rem;
+}
+.stat-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius-lg);
+  padding:1rem 1.25rem;
+}
+.stat-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;font-weight:500;}
+.stat-value{font-family:var(--font-display);font-size:1.8rem;font-weight:700;color:var(--text);line-height:1;}
+.stat-value.critical{color:var(--critical);}
+.stat-value.active{color:var(--active-text);}
+.stat-value.volunteers{color:#a78bfa;}
+
+/* TOOLBAR */
+.toolbar{
+  display:flex;align-items:center;gap:12px;
+  margin-bottom:1.5rem;
+  flex-wrap:wrap;
+}
+.search-wrap{position:relative;flex:1;min-width:200px;}
+.search-wrap svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text3);}
+#search-input{
+  width:100%;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:8px 12px 8px 34px;
+  color:var(--text);
+  font-family:var(--font-body);
+  font-size:13px;
+  outline:none;
+  transition:border-color .2s;
+}
+#search-input:focus{border-color:var(--border2);}
+#search-input::placeholder{color:var(--text3);}
+
+.priority-tabs{display:flex;gap:6px;flex-wrap:wrap;}
+.pill{
+  padding:6px 14px;
+  border-radius:20px;
+  font-size:12px;
+  font-weight:500;
+  cursor:pointer;
+  border:1px solid var(--border);
+  background:transparent;
+  color:var(--text2);
+  font-family:var(--font-body);
+  transition:all .2s;
+  user-select:none;
+}
+.pill:hover{background:var(--surface2);}
+.pill.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+.pill[data-priority="critical"].active{background:var(--critical);border-color:var(--critical);}
+.pill[data-priority="high"].active{background:var(--high);border-color:var(--high);}
+.pill[data-priority="medium"].active{background:var(--medium);border-color:var(--medium);}
+
+/* TASK GRID */
+.tasks-section-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:1rem;
+}
+.section-title{font-family:var(--font-display);font-size:0.95rem;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.06em;}
+.task-count-badge{
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:2px 8px;
+  font-size:11px;
+  color:var(--text3);
+}
+#task-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+  gap:1rem;
+}
+.empty-state{
+  grid-column:1/-1;
+  text-align:center;
+  padding:4rem 2rem;
+  color:var(--text3);
+}
+.empty-state svg{margin:0 auto 1rem;display:block;opacity:.3;}
+.empty-state p{font-size:13px;}
+
+/* TASK CARD */
+.task-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius-lg);
+  padding:1.25rem;
+  display:flex;flex-direction:column;gap:10px;
+  position:relative;
+  transition:border-color .2s;
+  overflow:hidden;
+}
+.task-card::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+  border-radius:var(--radius-lg) 0 0 var(--radius-lg);
+}
+.task-card.priority-critical{border-color:var(--critical-border);}
+.task-card.priority-critical::before{background:var(--critical);}
+.task-card.priority-high{border-color:var(--high-border);}
+.task-card.priority-high::before{background:var(--high);}
+.task-card.priority-medium{border-color:var(--medium-border);}
+.task-card.priority-medium::before{background:var(--medium);}
+
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
+.card-title{font-family:var(--font-display);font-weight:600;font-size:0.95rem;color:var(--text);line-height:1.3;flex:1;}
+.card-delete{
+  background:none;border:none;cursor:pointer;
+  color:var(--text3);width:22px;height:22px;
+  border-radius:5px;display:flex;align-items:center;justify-content:center;
+  transition:all .2s;flex-shrink:0;margin-top:1px;
+}
+.card-delete:hover{background:rgba(220,38,38,.15);color:var(--critical);}
+
+.card-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.priority-badge{
+  font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px;
+  text-transform:uppercase;letter-spacing:0.06em;
+}
+.priority-badge.critical{background:var(--critical-bg);color:var(--critical);border:1px solid var(--critical-border);}
+.priority-badge.high{background:var(--high-bg);color:var(--high);border:1px solid var(--high-border);}
+.priority-badge.medium{background:var(--medium-bg);color:var(--medium);border:1px solid var(--medium-border);}
+
+.status-btn{
+  font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px;
+  cursor:pointer;border:1px solid;
+  font-family:var(--font-body);
+  text-transform:uppercase;letter-spacing:0.05em;
+  transition:all .2s;
+}
+.status-btn.pending{background:var(--pending-bg);color:var(--pending-text);border-color:rgba(202,138,4,.3);}
+.status-btn.active{background:var(--active-bg);color:var(--active-text);border-color:rgba(96,165,250,.3);}
+.status-btn.completed{background:var(--completed-bg);color:var(--completed-text);border-color:rgba(74,222,128,.3);}
+
+.card-desc{font-size:12px;color:var(--text2);line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+
+.card-skills{display:flex;flex-wrap:wrap;gap:4px;}
+.skill-tag{
+  font-size:10px;padding:2px 7px;border-radius:4px;
+  background:var(--surface2);border:1px solid var(--border);
+  color:var(--text3);
+}
+
+.card-footer{display:flex;align-items:center;justify-content:space-between;margin-top:4px;}
+.assigned-info{font-size:11px;color:var(--text3);display:flex;align-items:center;gap:4px;}
+.assigned-info svg{width:12px;height:12px;}
+
+.assign-wrap{position:relative;}
+.assign-btn{
+  display:flex;align-items:center;gap:4px;
+  font-size:11px;font-weight:500;
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:6px;
+  padding:4px 8px;
+  color:var(--text2);
+  cursor:pointer;
+  font-family:var(--font-body);
+  transition:all .2s;
+}
+.assign-btn:hover{border-color:var(--border2);color:var(--text);}
+.assign-btn.disabled{opacity:0.4;pointer-events:none;}
+
+.assign-dropdown{
+  position:absolute;bottom:calc(100% + 4px);right:0;
+  background:var(--surface2);
+  border:1px solid var(--border2);
+  border-radius:var(--radius);
+  min-width:180px;
+  overflow:hidden;
+  z-index:50;
+  box-shadow:0 -8px 24px rgba(0,0,0,0.4);
+  display:none;
+}
+.assign-dropdown.open{display:block;}
+.assign-dropdown-header{padding:8px 12px;font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3);border-bottom:1px solid var(--border);}
+.assign-option{
+  padding:8px 12px;font-size:12px;color:var(--text2);cursor:pointer;
+  display:flex;align-items:center;gap:8px;
+  transition:background .15s;
+}
+.assign-option:hover{background:var(--border);color:var(--text);}
+.assign-option-avatar{
+  width:20px;height:20px;border-radius:50%;
+  background:var(--accent);color:#fff;
+  font-size:9px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+.assign-empty{padding:12px;font-size:11px;color:var(--text3);text-align:center;}
+
+/* FAB */
+.fab{
+  position:fixed;bottom:2rem;right:2rem;
+  width:52px;height:52px;border-radius:50%;
+  background:var(--accent);
+  color:#fff;font-size:24px;font-weight:300;
+  border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  z-index:90;
+  box-shadow:0 4px 20px rgba(232,93,38,.4);
+  transition:all .2s;
+}
+.fab:hover{background:var(--accent2);transform:scale(1.05);}
+.fab:active{transform:scale(0.96);}
+
+/* MODAL */
+.modal-overlay{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,0.75);
+  backdrop-filter:blur(3px);
+  z-index:200;
+  display:none;
+  align-items:center;justify-content:center;
+}
+.modal-overlay.open{display:flex;}
+.modal{
+  background:var(--surface);
+  border:1px solid var(--border2);
+  border-radius:var(--radius-lg);
+  width:520px;max-width:95vw;
+  max-height:90vh;overflow-y:auto;
+  padding:2rem;
+  position:relative;
+}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;}
+.modal-title{font-family:var(--font-display);font-size:1.2rem;font-weight:700;color:var(--text);}
+.modal-close{
+  background:var(--surface2);border:1px solid var(--border);
+  color:var(--text2);width:30px;height:30px;
+  border-radius:6px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;font-size:16px;
+  transition:all .2s;
+}
+.modal-close:hover{border-color:var(--border2);color:var(--text);}
+
+.form-group{margin-bottom:1.25rem;}
+.form-label{display:block;font-size:12px;font-weight:500;color:var(--text2);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em;}
+.form-input,.form-select,.form-textarea{
+  width:100%;
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:9px 12px;
+  color:var(--text);
+  font-family:var(--font-body);
+  font-size:13px;
+  outline:none;
+  transition:border-color .2s;
+}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--border2);}
+.form-textarea{resize:vertical;min-height:80px;max-height:150px;}
+.form-select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath stroke='%238a9ab5' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;}
+.form-select option{background:var(--surface2);}
+
+.char-counter{font-size:11px;color:var(--text3);text-align:right;margin-top:4px;}
+.char-counter.over{color:var(--critical);}
+.field-error{font-size:11px;color:var(--critical);margin-top:4px;display:none;}
+.field-error.show{display:block;}
+
+.skills-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;}
+.skill-check{
+  display:flex;align-items:center;gap:8px;
+  padding:7px 10px;
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  cursor:pointer;
+  transition:border-color .2s;
+}
+.skill-check:hover{border-color:var(--border2);}
+.skill-check input{display:none;}
+.skill-check .check-box{
+  width:14px;height:14px;border-radius:3px;
+  border:1px solid var(--border2);
+  background:transparent;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+  transition:all .2s;
+}
+.skill-check.checked .check-box{background:var(--accent);border-color:var(--accent);}
+.skill-check.checked .check-box::after{content:'';display:block;width:8px;height:5px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translateY(-1px);}
+.skill-check span{font-size:12px;color:var(--text2);}
+.skill-check.checked span{color:var(--text);}
+
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+.modal-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid var(--border);}
+.btn-secondary{
+  padding:8px 18px;
+  background:transparent;
+  border:1px solid var(--border2);
+  border-radius:var(--radius);
+  color:var(--text2);
+  font-family:var(--font-body);font-size:13px;font-weight:500;
+  cursor:pointer;transition:all .2s;
+}
+.btn-secondary:hover{border-color:var(--border);background:var(--surface2);}
+.btn-primary{
+  padding:8px 20px;
+  background:var(--accent);
+  border:1px solid var(--accent);
+  border-radius:var(--radius);
+  color:#fff;
+  font-family:var(--font-body);font-size:13px;font-weight:600;
+  cursor:pointer;transition:all .2s;
+}
+.btn-primary:hover{background:var(--accent2);border-color:var(--accent2);}
+
+/* SIDEBAR */
+.sidebar-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:1.25rem;
+}
+.sidebar-title{font-family:var(--font-display);font-size:0.9rem;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.06em;}
+.btn-register{
+  display:flex;align-items:center;gap:5px;
+  font-size:11px;font-weight:600;
+  background:rgba(167,139,250,.1);
+  border:1px solid rgba(167,139,250,.25);
+  border-radius:6px;
+  padding:5px 10px;
+  color:#a78bfa;
+  cursor:pointer;
+  font-family:var(--font-body);
+  transition:all .2s;
+}
+.btn-register:hover{background:rgba(167,139,250,.18);}
+
+.volunteer-card{
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:10px 12px;
+  margin-bottom:8px;
+  display:flex;align-items:center;gap:10px;
+}
+.vol-avatar{
+  width:36px;height:36px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;color:#fff;
+  flex-shrink:0;font-family:var(--font-display);
+}
+.vol-info{flex:1;min-width:0;}
+.vol-name{font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.vol-skills{font-size:10px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.vol-status{
+  font-size:9px;font-weight:600;padding:2px 6px;border-radius:20px;
+  text-transform:uppercase;letter-spacing:0.05em;flex-shrink:0;
+}
+.vol-status.available{background:rgba(74,222,128,.1);color:#4ade80;border:1px solid rgba(74,222,128,.25);}
+.vol-status.on_task{background:rgba(251,191,36,.1);color:#fbbf24;border:1px solid rgba(251,191,36,.25);}
+
+/* VOLUNTEER MODAL */
+#vol-modal .modal{width:440px;}
+
+/* Card delete animation */
+.task-card.removing{
+  overflow:hidden;
+  transition:opacity .3s,max-height .3s;
+  opacity:0;
+  max-height:0 !important;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+
+/* Focus trap visual */
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="portal-header">
+  <div class="logo">
+    <div class="logo-mark">R</div>
+    ReliefOps
+    <span class="header-tagline">/ Disaster Relief Coordination</span>
+  </div>
+  <div style="font-size:11px;color:var(--text3);">Phase 1 · Frontend</div>
+</header>
+
+<!-- LAYOUT -->
+<div class="portal-layout">
+
+  <!-- MAIN -->
+  <main class="main-col">
+
+    <!-- STATS -->
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-label">Total Tasks</div>
+        <div class="stat-value" id="stat-total">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Active Tasks</div>
+        <div class="stat-value active" id="stat-active">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Critical</div>
+        <div class="stat-value critical" id="stat-critical">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Volunteers</div>
+        <div class="stat-value volunteers" id="stat-volunteers">0</div>
+      </div>
+    </div>
+
+    <!-- TOOLBAR -->
+    <div class="toolbar">
+      <div class="search-wrap">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="search-input" placeholder="Search tasks by title…"/>
+      </div>
+      <div class="priority-tabs">
+        <button class="pill active" data-priority="all">All</button>
+        <button class="pill" data-priority="critical">Critical</button>
+        <button class="pill" data-priority="high">High</button>
+        <button class="pill" data-priority="medium">Medium</button>
+      </div>
+    </div>
+
+    <!-- TASKS -->
+    <div class="tasks-section-header">
+      <span class="section-title">Active Operations</span>
+      <span class="task-count-badge" id="task-count-badge">0 tasks</span>
+    </div>
+    <div id="task-grid"></div>
+
+  </main>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-title">Volunteers</span>
+      <button class="btn-register" id="open-vol-modal">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Register
+      </button>
+    </div>
+    <div id="volunteer-list"></div>
+  </aside>
+
+</div>
+
+<!-- FAB -->
+<button class="fab" id="fab-new-task" aria-label="Create new task">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+</button>
+
+<!-- CREATE TASK MODAL -->
+<div class="modal-overlay" id="task-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal" id="task-modal-inner">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modal-title">New Relief Task</h2>
+      <button class="modal-close" id="task-modal-close" aria-label="Close modal">✕</button>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="task-title">Task Title <span style="color:var(--critical)">*</span></label>
+      <input type="text" id="task-title" class="form-input" placeholder="e.g. Medical Supply Distribution"/>
+      <div class="field-error" id="title-error">Title must be at least 5 characters.</div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="task-desc">Description <span style="color:var(--critical)">*</span></label>
+      <textarea id="task-desc" class="form-textarea" placeholder="Describe the relief task…" maxlength="200"></textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div class="field-error" id="desc-error" style="display:inline-block;">Description is required.</div>
+        <div class="char-counter" id="char-counter">200/200</div>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="task-priority">Priority <span style="color:var(--critical)">*</span></label>
+        <select id="task-priority" class="form-select">
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+          <option value="critical">Critical</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="task-min-vol">Min. Volunteers</label>
+        <input type="number" id="task-min-vol" class="form-input" value="1" min="1" max="50"/>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Required Skills</label>
+      <div class="skills-grid" id="task-skills-grid">
+        <label class="skill-check" data-skill="First Aid"><input type="checkbox" value="First Aid"><div class="check-box"></div><span>First Aid</span></label>
+        <label class="skill-check" data-skill="Medical"><input type="checkbox" value="Medical"><div class="check-box"></div><span>Medical</span></label>
+        <label class="skill-check" data-skill="Logistics"><input type="checkbox" value="Logistics"><div class="check-box"></div><span>Logistics</span></label>
+        <label class="skill-check" data-skill="Engineering"><input type="checkbox" value="Engineering"><div class="check-box"></div><span>Engineering</span></label>
+        <label class="skill-check" data-skill="Search & Rescue"><input type="checkbox" value="Search & Rescue"><div class="check-box"></div><span>Search &amp; Rescue</span></label>
+        <label class="skill-check" data-skill="Communications"><input type="checkbox" value="Communications"><div class="check-box"></div><span>Communications</span></label>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-secondary" id="task-cancel-btn">Cancel</button>
+      <button class="btn-primary" id="create-task-btn">Create Task</button>
+    </div>
+  </div>
+</div>
+
+<!-- REGISTER VOLUNTEER MODAL -->
+<div class="modal-overlay" id="vol-modal" role="dialog" aria-modal="true" aria-labelledby="vol-modal-title">
+  <div class="modal" id="vol-modal-inner">
+    <div class="modal-header">
+      <h2 class="modal-title" id="vol-modal-title">Register Volunteer</h2>
+      <button class="modal-close" id="vol-modal-close" aria-label="Close">✕</button>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="vol-name">Full Name <span style="color:var(--critical)">*</span></label>
+      <input type="text" id="vol-name" class="form-input" placeholder="Jane Doe"/>
+      <div class="field-error" id="vol-name-error">Full name is required.</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="vol-email">Email <span style="color:var(--critical)">*</span></label>
+      <input type="email" id="vol-email" class="form-input" placeholder="jane@example.com"/>
+      <div class="field-error" id="vol-email-error">A valid email address is required.</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Skills</label>
+      <div class="skills-grid" id="vol-skills-grid">
+        <label class="skill-check" data-skill="First Aid"><input type="checkbox" value="First Aid"><div class="check-box"></div><span>First Aid</span></label>
+        <label class="skill-check" data-skill="Medical"><input type="checkbox" value="Medical"><div class="check-box"></div><span>Medical</span></label>
+        <label class="skill-check" data-skill="Logistics"><input type="checkbox" value="Logistics"><div class="check-box"></div><span>Logistics</span></label>
+        <label class="skill-check" data-skill="Engineering"><input type="checkbox" value="Engineering"><div class="check-box"></div><span>Engineering</span></label>
+        <label class="skill-check" data-skill="Search & Rescue"><input type="checkbox" value="Search & Rescue"><div class="check-box"></div><span>Search &amp; Rescue</span></label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" id="vol-cancel-btn">Cancel</button>
+      <button class="btn-primary" id="register-vol-btn">Register</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  DATA STORE
+// ============================================================
+let tasks = [
+  {
+    id: 1,
+    title: "Medical Supply Distribution",
+    description: "Distribute emergency medical kits to affected zones in sectors 3-7.",
+    priority: "critical",
+    status: "active",
+    minVolunteers: 4,
+    requiredSkills: ["Medical","Logistics"],
+    assignedVolunteers: []
+  },
+  {
+    id: 2,
+    title: "Search & Rescue Operations",
+    description: "Conduct systematic search in collapsed structures on North Avenue.",
+    priority: "critical",
+    status: "pending",
+    minVolunteers: 6,
+    requiredSkills: ["Search & Rescue","First Aid"],
+    assignedVolunteers: []
+  },
+  {
+    id: 3,
+    title: "Emergency Shelter Setup",
+    description: "Assemble temporary shelter units for 200+ displaced families at City Park.",
+    priority: "high",
+    status: "pending",
+    minVolunteers: 8,
+    requiredSkills: ["Engineering","Logistics"],
+    assignedVolunteers: []
+  },
+  {
+    id: 4,
+    title: "Food & Water Distribution",
+    description: "Coordinate distribution of emergency rations and drinking water.",
+    priority: "medium",
+    status: "pending",
+    minVolunteers: 3,
+    requiredSkills: ["Logistics"],
+    assignedVolunteers: []
+  }
+];
+
+let volunteers = [
+  { id: 1, name: "Elena Vasquez",  email: "elena@relief.org", skills: ["Medical","First Aid"],    availability: "available" },
+  { id: 2, name: "Marcus Chen",   email: "marcus@relief.org", skills: ["Engineering","Logistics"], availability: "available" },
+  { id: 3, name: "Priya Patel",   email: "priya@relief.org",  skills: ["Search & Rescue","First Aid"], availability: "on_task"   }
+];
+
+let nextTaskId = tasks.length + 1;
+let nextVolId  = volunteers.length + 1;
+let activeFilter = "all";
+let searchQuery  = "";
+
+// ============================================================
+//  AVATAR COLOR HELPER
+// ============================================================
+const AVA_COLORS = ["#e85d26","#7c3aed","#0ea5e9","#16a34a","#d97706","#dc2626","#0d9488","#9333ea"];
+function avatarColor(name){ return AVA_COLORS[name.charCodeAt(0) % AVA_COLORS.length]; }
+function initials(name){ return name.split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2); }
+
+// ============================================================
+//  STAT COUNTERS
+// ============================================================
+function recalcStats(){
+  $('#stat-total').text(tasks.length);
+  $('#stat-active').text(tasks.filter(t=>t.status==='active').length);
+  $('#stat-critical').text(tasks.filter(t=>t.priority==='critical').length);
+  $('#stat-volunteers').text(volunteers.length);
+}
+
+// ============================================================
+//  RENDER TASK CARD
+// ============================================================
+function buildTaskCard(task){
+  const priorityLabel = task.priority.charAt(0).toUpperCase()+task.priority.slice(1);
+  const skillTags = task.requiredSkills.map(s=>`<span class="skill-tag">${s}</span>`).join('');
+  const assignCount = task.assignedVolunteers.length;
+  const assignedDisabled = task.status === 'completed' ? 'disabled' : '';
+
+  return `<div class="task-card priority-${task.priority}" id="task-card-${task.id}" data-id="${task.id}" data-priority="${task.priority}" style="max-height:9999px;">
+    <div class="card-top">
+      <div class="card-title">${escHtml(task.title)}</div>
+      <button class="card-delete" data-id="${task.id}" aria-label="Delete task" title="Delete">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="card-badges">
+      <span class="priority-badge ${task.priority}">${priorityLabel}</span>
+      <button class="status-btn ${task.status}" data-id="${task.id}">${task.status.charAt(0).toUpperCase()+task.status.slice(1)}</button>
+    </div>
+    <div class="card-desc">${escHtml(task.description)}</div>
+    ${skillTags.length ? `<div class="card-skills">${skillTags}</div>` : ''}
+    <div class="card-footer">
+      <div class="assigned-info">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+        <span id="assigned-count-${task.id}">${assignCount} assigned</span>
+      </div>
+      <div class="assign-wrap" id="assign-wrap-${task.id}">
+        <button class="assign-btn ${assignedDisabled}" data-id="${task.id}">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Assign
+        </button>
+        <div class="assign-dropdown" id="assign-dd-${task.id}"></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function escHtml(str){
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ============================================================
+//  RENDER ALL TASK CARDS
+// ============================================================
+function renderTasks(){
+  const grid = $('#task-grid');
+  grid.empty();
+  const visible = getFilteredTasks();
+  if(!tasks.length){
+    grid.html('<div class="empty-state"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 12h6M12 9v6"/></svg><p>No tasks yet. Create one with the + button.</p></div>');
+  } else if(!visible.length){
+    grid.html('<div class="empty-state"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><p>No tasks match your filters.</p></div>');
+  } else {
+    tasks.forEach(task=>{
+      const card = $(buildTaskCard(task));
+      grid.append(card);
+    });
+    applyFilters();
+  }
+  updateTaskCountBadge();
+  recalcStats();
+}
+
+function getFilteredTasks(){
+  return tasks.filter(t=>{
+    const matchPriority = activeFilter === 'all' || t.priority === activeFilter;
+    const matchSearch = t.title.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchPriority && matchSearch;
+  });
+}
+
+function applyFilters(){
+  tasks.forEach(task=>{
+    const card = $(`#task-card-${task.id}`);
+    const matchPriority = activeFilter === 'all' || task.priority === activeFilter;
+    const matchSearch = task.title.toLowerCase().includes(searchQuery.toLowerCase());
+    if(matchPriority && matchSearch){ card.show(); } else { card.hide(); }
+  });
+  updateTaskCountBadge();
+}
+
+function updateTaskCountBadge(){
+  const n = getFilteredTasks().length;
+  $('#task-count-badge').text(`${n} task${n!==1?'s':''}`);
+}
+
+// ============================================================
+//  RENDER VOLUNTEERS
+// ============================================================
+function renderVolunteers(){
+  const list = $('#volunteer-list');
+  list.empty();
+  if(!volunteers.length){
+    list.html('<p style="font-size:12px;color:var(--text3);text-align:center;padding:2rem 0;">No volunteers registered.</p>');
+    return;
+  }
+  volunteers.forEach(vol=>{
+    const color = avatarColor(vol.name);
+    const ini   = initials(vol.name);
+    const skillStr = vol.skills.slice(0,2).join(', ') + (vol.skills.length>2 ? ` +${vol.skills.length-2}` : '');
+    list.append(`<div class="volunteer-card" id="vol-card-${vol.id}">
+      <div class="vol-avatar" style="background:${color}">${ini}</div>
+      <div class="vol-info">
+        <div class="vol-name">${escHtml(vol.name)}</div>
+        <div class="vol-skills">${escHtml(skillStr||'No skills listed')}</div>
+      </div>
+      <span class="vol-status ${vol.availability}">${vol.availability==='available'?'Available':'On Task'}</span>
+    </div>`);
+  });
+}
+
+// ============================================================
+//  MODAL HELPERS - FOCUS TRAP
+// ============================================================
+function openModal(overlayId){
+  const overlay = $('#'+overlayId);
+  overlay.addClass('open');
+  $('body').css('overflow','hidden');
+  // Focus first focusable element
+  const focusable = overlay.find('input,select,textarea,button:not([disabled])').filter(':visible');
+  if(focusable.length) focusable.first().focus();
+  trapFocus(overlay[0]);
+}
+function closeModal(overlayId){
+  $('#'+overlayId).removeClass('open');
+  $('body').css('overflow','');
+}
+
+function trapFocus(modalOverlay){
+  $(modalOverlay).off('keydown.trap').on('keydown.trap', function(e){
+    if(e.key!=='Tab') return;
+    const focusable = $(this).find('input,select,textarea,button:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])').filter(':visible');
+    if(!focusable.length) return;
+    const first = focusable.first()[0];
+    const last  = focusable.last()[0];
+    if(e.shiftKey){
+      if(document.activeElement===first){ e.preventDefault(); last.focus(); }
+    } else {
+      if(document.activeElement===last){ e.preventDefault(); first.focus(); }
+    }
+  });
+}
+
+// ============================================================
+//  INTERACTION 1: FAB opens Task Modal
+// ============================================================
+$('#fab-new-task').on('click', function(){ openModal('task-modal'); });
+$('#task-modal-close, #task-cancel-btn').on('click', function(){ closeModal('task-modal'); resetTaskForm(); });
+$('#task-modal').on('click', function(e){ if($(e.target).is('#task-modal')) { closeModal('task-modal'); resetTaskForm(); } });
+$(document).on('keydown', function(e){ if(e.key==='Escape'){ closeModal('task-modal'); closeModal('vol-modal'); resetTaskForm(); } });
+
+// ============================================================
+//  INTERACTION 2: Status Badge Cycle
+// ============================================================
+const STATUS_CYCLE = { pending:'active', active:'completed', completed:'pending' };
+$(document).on('click', '.status-btn', function(e){
+  e.stopPropagation();
+  const id = parseInt($(this).data('id'));
+  const task = tasks.find(t=>t.id===id);
+  if(!task) return;
+  const prevStatus = task.status;
+  const nextStatus = STATUS_CYCLE[task.status];
+  task.status = nextStatus;
+  // Update button appearance
+  $(this).removeClass('pending active completed').addClass(nextStatus);
+  $(this).text(nextStatus.charAt(0).toUpperCase()+nextStatus.slice(1));
+  // Toggle assign button if completed
+  const assignBtn = $(`#assign-wrap-${id} .assign-btn`);
+  if(nextStatus==='completed'){
+    assignBtn.addClass('disabled');
+  } else {
+    assignBtn.removeClass('disabled');
+  }
+  // Update stats
+  recalcStats();
+});
+
+// ============================================================
+//  INTERACTION 3: Register Volunteer
+// ============================================================
+$('#open-vol-modal').on('click', function(){ openModal('vol-modal'); });
+$('#vol-modal-close, #vol-cancel-btn').on('click', function(){ closeModal('vol-modal'); resetVolForm(); });
+$('#vol-modal').on('click', function(e){ if($(e.target).is('#vol-modal')) { closeModal('vol-modal'); resetVolForm(); } });
+
+$('#register-vol-btn').on('click', function(){
+  const name  = $('#vol-name').val().trim();
+  const email = $('#vol-email').val().trim();
+  const emailRx = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  let valid = true;
+
+  if(!name){ $('#vol-name-error').addClass('show'); valid=false; }
+  else { $('#vol-name-error').removeClass('show'); }
+
+  if(!email || !emailRx.test(email)){ $('#vol-email-error').addClass('show'); valid=false; }
+  else { $('#vol-email-error').removeClass('show'); }
+
+  if(!valid) return;
+
+  const skills = [];
+  $('#vol-skills-grid .skill-check.checked').each(function(){
+    skills.push($(this).data('skill'));
+  });
+
+  const vol = { id: nextVolId++, name, email, skills, availability: 'available' };
+  volunteers.push(vol);
+  renderVolunteers();
+  recalcStats();
+  closeModal('vol-modal');
+  resetVolForm();
+});
+
+// ============================================================
+//  INTERACTION 4: Assign Dropdown
+// ============================================================
+$(document).on('click', '.assign-btn:not(.disabled)', function(e){
+  e.stopPropagation();
+  const id = parseInt($(this).data('id'));
+  const task = tasks.find(t=>t.id===id);
+  if(!task) return;
+
+  // Close all others
+  $('.assign-dropdown').not(`#assign-dd-${id}`).removeClass('open');
+
+  const dd = $(`#assign-dd-${id}`);
+  if(dd.hasClass('open')){ dd.removeClass('open'); return; }
+
+  // Build dropdown options
+  const available = volunteers.filter(v=>
+    v.availability==='available' && !task.assignedVolunteers.includes(v.id)
+  );
+
+  if(!available.length){
+    dd.html('<div class="assign-empty">No available volunteers</div>');
+  } else {
+    let html = '<div class="assign-dropdown-header">Assign volunteer</div>';
+    available.forEach(v=>{
+      const color = avatarColor(v.name);
+      html += `<div class="assign-option" data-task-id="${id}" data-vol-id="${v.id}">
+        <div class="assign-option-avatar" style="background:${color}">${initials(v.name)}</div>
+        ${escHtml(v.name)}
+      </div>`;
+    });
+    dd.html(html);
+  }
+  dd.addClass('open');
+});
+
+$(document).on('click', '.assign-option', function(e){
+  e.stopPropagation();
+  const taskId = parseInt($(this).data('task-id'));
+  const volId  = parseInt($(this).data('vol-id'));
+  const task   = tasks.find(t=>t.id===taskId);
+  const vol    = volunteers.find(v=>v.id===volId);
+  if(!task||!vol) return;
+
+  task.assignedVolunteers.push(volId);
+  vol.availability = 'on_task';
+
+  $(`#assigned-count-${taskId}`).text(`${task.assignedVolunteers.length} assigned`);
+  $(`#assign-dd-${taskId}`).removeClass('open');
+
+  // Refresh volunteer sidebar
+  renderVolunteers();
+});
+
+$(document).on('click', function(e){
+  if(!$(e.target).closest('.assign-wrap').length){
+    $('.assign-dropdown').removeClass('open');
+  }
+});
+
+// ============================================================
+//  INTERACTION 5: Priority Filter Tabs
+// ============================================================
+$('.priority-tabs').on('click', '.pill', function(){
+  activeFilter = $(this).data('priority');
+  $('.pill').removeClass('active');
+  $(this).addClass('active');
+  applyFilters();
+});
+
+// ============================================================
+//  INTERACTION 6: Search Input
+// ============================================================
+$('#search-input').on('input', function(){
+  searchQuery = $(this).val();
+  applyFilters();
+});
+
+// ============================================================
+//  INTERACTION 8: Delete Task (with CSS transition)
+// ============================================================
+$(document).on('click', '.card-delete', function(e){
+  e.stopPropagation();
+  const id = parseInt($(this).data('id'));
+  const task = tasks.find(t=>t.id===id);
+  if(!task) return;
+
+  const card = $(`#task-card-${id}`);
+  const naturalHeight = card.outerHeight();
+  card.css('max-height', naturalHeight+'px');
+
+  // Force reflow before transition
+  card[0].offsetHeight;
+
+  card.addClass('removing');
+
+  setTimeout(function(){
+    const taskIdx = tasks.findIndex(t=>t.id===id);
+    if(taskIdx>-1) tasks.splice(taskIdx,1);
+    card.remove();
+    recalcStats();
+    updateTaskCountBadge();
+    if(!tasks.length || !getFilteredTasks().length) renderTasks();
+  }, 310);
+});
+
+// ============================================================
+//  INTERACTION 9+11: Title & Description Validation
+// ============================================================
+$('#task-title').on('input', function(){
+  if($(this).val().trim().length>=5){ $('#title-error').removeClass('show'); }
+});
+
+$('#task-desc').on('input', function(){
+  const len = $(this).val().length;
+  const remaining = 200 - len;
+  $('#char-counter').text(`${remaining}/200`);
+  if(remaining < 0){
+    $('#char-counter').addClass('over');
+  } else {
+    $('#char-counter').removeClass('over');
+  }
+  if($(this).val().trim().length>0){ $('#desc-error').removeClass('show'); }
+});
+
+// ============================================================
+//  SKILL CHECKBOX TOGGLE (shared for both modals)
+// ============================================================
+$(document).on('click', '.skill-check', function(){
+  $(this).toggleClass('checked');
+  $(this).find('input[type=checkbox]').prop('checked', $(this).hasClass('checked'));
+});
+
+// ============================================================
+//  INTERACTION 12: Create Task
+// ============================================================
+$('#create-task-btn').on('click', function(){
+  const title = $('#task-title').val().trim();
+  const desc  = $('#task-desc').val().trim();
+  let valid = true;
+
+  if(title.length < 5){
+    $('#title-error').addClass('show');
+    valid = false;
+  }
+  if(!desc || desc.length===0){
+    $('#desc-error').addClass('show').css('display','block');
+    valid = false;
+  }
+  if(desc.length > 200){
+    $('#desc-error').text('Description must not exceed 200 characters.').addClass('show').css('display','block');
+    valid = false;
+  }
+
+  if(!valid) return;
+
+  const priority    = $('#task-priority').val();
+  const minVol      = parseInt($('#task-min-vol').val()) || 1;
+  const requiredSkills = [];
+  $('#task-skills-grid .skill-check.checked').each(function(){
+    requiredSkills.push($(this).data('skill'));
+  });
+
+  const newTask = {
+    id: nextTaskId++,
+    title,
+    description: desc,
+    priority,
+    status: 'pending',
+    minVolunteers: minVol,
+    requiredSkills,
+    assignedVolunteers: []
+  };
+
+  tasks.unshift(newTask);
+
+  const cardHtml = buildTaskCard(newTask);
+  const card = $(cardHtml);
+  if($('#task-grid .empty-state').length){
+    $('#task-grid').empty();
+  }
+  $('#task-grid').prepend(card);
+  applyFilters();
+
+  recalcStats();
+  updateTaskCountBadge();
+  closeModal('task-modal');
+  resetTaskForm();
+});
+
+// ============================================================
+//  FORM RESETS
+// ============================================================
+function resetTaskForm(){
+  $('#task-title').val('');
+  $('#task-desc').val('');
+  $('#task-priority').val('medium');
+  $('#task-min-vol').val('1');
+  $('#task-skills-grid .skill-check').removeClass('checked');
+  $('#task-skills-grid input[type=checkbox]').prop('checked',false);
+  $('#title-error').removeClass('show');
+  $('#desc-error').removeClass('show').text('Description is required.');
+  $('#char-counter').text('200/200').removeClass('over');
+}
+function resetVolForm(){
+  $('#vol-name').val('');
+  $('#vol-email').val('');
+  $('#vol-skills-grid .skill-check').removeClass('checked');
+  $('#vol-skills-grid input[type=checkbox]').prop('checked',false);
+  $('#vol-name-error').removeClass('show');
+  $('#vol-email-error').removeClass('show');
+}
+
+// ============================================================
+//  BOOTSTRAP
+// ============================================================
+$(function(){
+  renderTasks();
+  renderVolunteers();
+  recalcStats();
+});
+</script>
+</body>
+</html>
